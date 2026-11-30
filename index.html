@@ -406,12 +406,26 @@
         gsheetsUrl: ''
       };
 
+      function getWIBParts() {
+        const wib = new Date(Date.now() + 7 * 3600 * 1000);
+        return {
+          year: wib.getUTCFullYear(),
+          month: wib.getUTCMonth() + 1,
+          day: wib.getUTCDate(),
+          hours: wib.getUTCHours(),
+          minutes: wib.getUTCMinutes(),
+          seconds: wib.getUTCSeconds(),
+          hhmm: `${String(wib.getUTCHours()).padStart(2, '0')}:${String(wib.getUTCMinutes()).padStart(2, '0')}`,
+          dateStr: `${wib.getUTCFullYear()}-${String(wib.getUTCMonth() + 1).padStart(2, '0')}-${String(wib.getUTCDate()).padStart(2, '0')}`
+        };
+      }
+
       function getCurrentMonthStr() {
-        const now = new Date();
-        let y = now.getFullYear();
-        let m = now.getMonth() + 1; // 1..12
-        // Jika masih tanggal 1 atau 2, masih termasuk periode bulan sebelumnya (cutoff tgl 2)
-        if (now.getDate() <= 2) {
+        const w = getWIBParts();
+        let y = w.year;
+        let m = w.month; // 1..12
+        // Jika masih tanggal 1 atau 2 WIB, masih termasuk periode bulan sebelumnya (cutoff tgl 2)
+        if (w.day <= 2) {
           m -= 1;
           if (m === 0) {
             m = 12;
@@ -422,11 +436,7 @@
       }
 
       function getTodayStr() {
-        const now = new Date();
-        const y = now.getFullYear();
-        const m = String(now.getMonth() + 1).padStart(2, '0');
-        const d = String(now.getDate()).padStart(2, '0');
-        return `${y}-${m}-${d}`;
+        return getWIBParts().dateStr;
       }
 
       function createSampleState() {
@@ -957,8 +967,7 @@
           infoBox.classList.remove('hidden');
           document.getElementById('active-shift-start').textContent = `${active.date} • ${active.clockIn}`;
 
-          const now = new Date();
-          const nowHHMM = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+          const nowHHMM = getWIBParts().hhmm;
           const validTime = typeof active.clockIn === 'string' && /^\d{2}:\d{2}$/.test(active.clockIn);
           if (!validTime) {
             document.getElementById('active-shift-duration').textContent = '0,0 jam';
@@ -1100,16 +1109,16 @@
         renderSettingsForm();
       }
 
-      // Live Clock
+      // Live Clock (Selalu WIB / UTC+7)
       function tickClock() {
+        const w = getWIBParts();
+        const hh = String(w.hours).padStart(2, '0');
+        const mm = String(w.minutes).padStart(2, '0');
+        const ss = String(w.seconds).padStart(2, '0');
+        document.getElementById('live-clock').textContent = `${hh}.${mm}.${ss} WIB`;
         const now = new Date();
-        document.getElementById('live-clock').textContent = now.toLocaleTimeString('id-ID', {
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
-          hour12: false
-        });
         document.getElementById('live-date').textContent = now.toLocaleDateString('id-ID', {
+          timeZone: 'Asia/Jakarta',
           weekday: 'long',
           day: 'numeric',
           month: 'long',
@@ -1162,8 +1171,7 @@
         const gpsIn = await getCurrentGPS();
         btn.textContent = 'Absen Masuk';
 
-        const now = new Date();
-        const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        const hhmm = getWIBParts().hhmm;
         const quickNoteEl = document.getElementById('quick-note');
         const noteVal = quickNoteEl ? quickNoteEl.value.trim() : '';
         const shiftData = {
@@ -1189,8 +1197,7 @@
         const gpsOut = await getCurrentGPS();
         btn.textContent = 'Absen Pulang';
 
-        const now = new Date();
-        const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        const hhmm = getWIBParts().hhmm;
         const quickNoteEl = document.getElementById('quick-note');
         const typedNote = quickNoteEl ? quickNoteEl.value.trim() : '';
         const finalNote = typedNote || active.note || 'Absen langsung';
