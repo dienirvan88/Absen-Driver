@@ -506,7 +506,7 @@
         const m = Number(mStr); // 1..12
         const nextY = m === 12 ? y + 1 : y;
         const nextM = m === 12 ? 1 : m + 1;
-        const start = `${y}-${String(m).padStart(2, '0')}-02`;
+        const start = `${y}-${String(m).padStart(2, '0')}-03`;
         const end = `${nextY}-${String(nextM).padStart(2, '0')}-02`;
         const payDate = `${nextY}-${String(nextM).padStart(2, '0')}-03`;
         return { start, end, payDate };
@@ -657,7 +657,7 @@
             </li>
             <li class="flex gap-2.5">
               <span class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
-              <span><strong>Target Bulanan ${target} Jam (Cutoff Tgl 2 – Tgl 2):</strong> Akumulasi jam kerja reguler (&le; 21.00) dari tanggal 2 hingga tanggal 2 bulan berikutnya ditargetkan mencapai ${target} jam (dibayar tanggal 3).</span>
+              <span><strong>Target Bulanan ${target} Jam (Periode Tgl 3 – Tgl 2):</strong> Akumulasi jam kerja reguler (&le; 21.00) dari tanggal 3 hingga tanggal 2 bulan berikutnya ditargetkan mencapai ${target} jam (dibayar tanggal 3).</span>
             </li>
             <li class="flex gap-2.5">
               <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
