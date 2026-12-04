@@ -78,6 +78,15 @@
   </header>
 
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <!-- Notifikasi Hari ke-6 (On-Call) -->
+    <div id="oncall-alert-banner" class="hidden rounded-2xl bg-orange-50 border border-orange-200 px-4 py-3 flex items-start gap-3 shadow-sm">
+      <span class="mt-0.5 text-orange-600 shrink-0 text-lg leading-none">&#9888;&#65039;</span>
+      <div class="text-xs sm:text-sm text-orange-900">
+        <span class="font-bold">Notifikasi On-Call Hari ke-6:</span>
+        <span id="oncall-alert-text"></span>
+      </div>
+    </div>
+
     <!-- KPI Summary Cards -->
     <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
@@ -129,6 +138,7 @@
         <p id="kpi-monthly-ot" class="mt-3 text-xs text-slate-600 tabular-nums">Lembur bulanan: 0 jam (Rp 0)</p>
         <p id="kpi-total-target-note" class="mt-1 text-xs text-slate-500">Kelebihan jam &le; 21.00 di atas 198 jam</p>
       </div>
+
     </section>
 
     <!-- TAB 1: CATAT ABSENSI -->
@@ -524,6 +534,54 @@
         return dateStr >= start && dateStr <= end;
       }
 
+      function getMondayOfDate(dateStr) {
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const dt = new Date(Date.UTC(y, m - 1, d));
+        const dayOfWeek = dt.getUTCDay(); // 0=Sun, 1=Mon..6=Sat
+        const diffToMon = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+        dt.setUTCDate(dt.getUTCDate() + diffToMon);
+        return dt.toISOString().slice(0, 10);
+      }
+
+      function addDaysISO(dateStr, days) {
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const dt = new Date(Date.UTC(y, m - 1, d + days));
+        return dt.toISOString().slice(0, 10);
+      }
+
+      function getDriverSixthDayInfo(driverId, monthStr) {
+        const weekMap = {}; // mondayISO -> Set of unique dates
+        state.logs
+          .filter((l) => l.driverId === driverId && l.date)
+          .forEach((l) => {
+            const mon = getMondayOfDate(l.date);
+            if (!weekMap[mon]) weekMap[mon] = new Set();
+            weekMap[mon].add(l.date);
+          });
+
+        const active = state.activeShifts[driverId];
+        if (active && active.date) {
+          const mon = getMondayOfDate(active.date);
+          if (!weekMap[mon]) weekMap[mon] = new Set();
+          weekMap[mon].add(active.date);
+        }
+
+        const onCallDates = new Set();
+        const onCallInPeriod = [];
+        Object.keys(weekMap).sort().forEach((mon) => {
+          const datesSorted = Array.from(weekMap[mon]).sort();
+          const weekOnCall = datesSorted.slice(5); // hari ke-6 dan seterusnya
+          weekOnCall.forEach((d) => {
+            onCallDates.add(d);
+            if (isDateInPeriod(d, monthStr)) {
+              onCallInPeriod.push(d);
+            }
+          });
+        });
+
+        return { onCallDates, onCallInPeriod };
+      }
+
       // Time & Calculation Helpers
       function timeToMinutes(hhmm) {
         if (!hhmm || !hhmm.includes(':')) return 0;
@@ -667,6 +725,10 @@
               <span class="w-6 h-6 rounded-full bg-purple-100 text-purple-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">4</span>
               <span><strong>Lembur Malam &gt; 21.00 (${formatRp(nRate)}/jam):</strong> Setiap jam kerja setelah pukul 21.00 langsung dihitung lembur ${formatRp(nRate)}/jam dan tidak masuk dalam komponen perhitungan pencapaian target ${target} jam (target ${target} jam hanya dihitung sampai dengan pukul 21.00).</span>
             </li>
+            <li class="flex gap-2.5">
+              <span class="w-6 h-6 rounded-full bg-orange-100 text-orange-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">5</span>
+              <span><strong>Notifikasi On-Call Hari ke-6:</strong> Jika pengemudi masuk kerja di hari ke-6 dalam minggu yang sama (Senin–Minggu, dengan 1 hari libur fleksibel), aplikasi otomatis menampilkan notifikasi dan tanda <em>On-Call ke-6</em> untuk tambahan uang makan.</span>
+            </li>
           `;
         }
       }
@@ -784,6 +846,25 @@
 
         document.getElementById('kpi-total-pay').textContent = formatRp(agg.totalOtPay);
         document.getElementById('kpi-monthly-ot').textContent = `Lembur bulanan: ${formatHours(agg.monthlyOtHours)} (${formatRp(agg.monthlyOtPay)})`;
+
+        const banner = document.getElementById('oncall-alert-banner');
+        const bannerText = document.getElementById('oncall-alert-text');
+        if (banner && bannerText) {
+          const alerts = [];
+          targetDrivers.forEach((d) => {
+            const info = getDriverSixthDayInfo(d.id, month);
+            if (info.onCallInPeriod.length > 0) {
+              const tglList = info.onCallInPeriod.map((dt) => formatShortDateID(dt)).join(', ');
+              alerts.push(`${d.name} masuk di hari ke-6 (On-Call) pada: ${tglList} — berhak mendapat tambahan uang makan.`);
+            }
+          });
+          if (alerts.length > 0) {
+            bannerText.textContent = alerts.join(' | ');
+            banner.classList.remove('hidden');
+          } else {
+            banner.classList.add('hidden');
+          }
+        }
       }
 
       function formatMapsUrl(gpsVal) {
@@ -837,8 +918,13 @@
           return;
         }
 
+        const onCallCache = {};
         tbody.innerHTML = filtered.map((l) => {
           const drv = state.drivers.find((d) => d.id === l.driverId);
+          if (!onCallCache[l.driverId]) {
+            onCallCache[l.driverId] = getDriverSixthDayInfo(l.driverId, month).onCallDates;
+          }
+          const isOnCall = onCallCache[l.driverId].has(l.date);
           const res = computeShift(l.clockIn, l.clockOut, state.settings);
           const metDaily = res.totalHours >= state.settings.dailyStandardHours;
           const badgeClass = metDaily ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700';
@@ -846,8 +932,11 @@
           return `
             <tr class="hover:bg-slate-50/80 transition">
               <td class="py-3 px-4 whitespace-nowrap">
-                <div class="font-semibold text-slate-900 tabular-nums">${l.date}</div>
-                <div class="text-xs text-slate-400 truncate max-w-[140px]">${l.note || '-'}</div>
+                <div class="flex items-center gap-1.5">
+                  <span class="font-semibold text-slate-900 tabular-nums">${l.date}</span>
+                  ${isOnCall ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-100 text-orange-700">On-Call ke-6</span>' : ''}
+                </div>
+                <div class="text-xs text-slate-400 truncate max-w-[160px]">${l.note || '-'}</div>
               </td>
               <td class="py-3 px-3 whitespace-nowrap font-medium text-slate-800">${drv ? drv.name : 'Tidak diketahui'}</td>
               <td class="py-3 px-3 whitespace-nowrap">
@@ -1183,8 +1272,14 @@
         state.activeShifts[drvId] = shiftData;
         saveState();
         renderQuickShiftUI();
+        renderKPIs();
         pushToSheets({ action: 'clock_in', driverId: drvId, date: shiftData.date, clockIn: shiftData.clockIn, note: noteVal, gpsIn });
-        showToast(gpsIn ? 'Absen masuk & lokasi GPS dicatat.' : 'Absen masuk dicatat (tanpa GPS).');
+        const sixthInfo = getDriverSixthDayInfo(drvId, state.selectedMonth);
+        if (sixthInfo.onCallDates.has(shiftData.date)) {
+          showToast('Notifikasi: Pengemudi masuk di Hari ke-6 (On-Call) minggu ini!');
+        } else {
+          showToast(gpsIn ? 'Absen masuk & lokasi GPS dicatat.' : 'Absen masuk dicatat (tanpa GPS).');
+        }
       });
 
       document.getElementById('btn-clock-out').addEventListener('click', async () => {
@@ -1309,8 +1404,8 @@
         e.preventDefault();
         state.settings.dailyStandardHours = Number(document.getElementById('set-daily-hours').value) || 9;
         state.settings.monthlyTargetHours = Number(document.getElementById('set-monthly-target').value) || 198;
-        state.settings.monthlyOvertimeRate = Number(document.getElementById('set-monthly-rate').value) || 15000;
-        state.settings.nightOvertimeRate = Number(document.getElementById('set-night-rate').value) || 25000;
+        state.settings.monthlyOvertimeRate = Number(document.getElementById('set-monthly-rate').value) || 0;
+        state.settings.nightOvertimeRate = Number(document.getElementById('set-night-rate').value) || 0;
         state.settings.gsheetsUrl = document.getElementById('set-gsheets-url').value.trim();
         saveState();
         renderAll();
