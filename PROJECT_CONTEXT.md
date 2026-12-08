@@ -9,11 +9,11 @@ Aplikasi web **AbsenDriver** untuk menggantikan absensi kertas manual bagi penge
 - **Backend & Database (`Code.gs` + Google Sheets)**: Google Apps Script Web App (`doGet` & `doPost`) dengan 3 tab otomatis:
   - `Absensi`: Riwayat shift lengkap (`id`, `driverId`, `driverName`, `plate`, `date`, `clockIn`, `clockOut`, `note`, `createdAt`, `gpsIn`, `gpsOut`).
   - `StatusAktif`: Shift yang sedang berjalan (sinkronisasi tombol Absen Pulang, durasi, catatan, dan `gpsIn` antar-perangkat; kolom A–E).
-  - `Pengaturan`: Konfigurasi terpusat (`dailyStandardHours`, `monthlyTargetHours`, `monthlyOvertimeRate`, `nightOvertimeRate`).
+  - `Pengaturan`: Konfigurasi terpusat (`dailyStandardHours`, `monthlyTargetHours`, `monthlyOvertimeRate`, `nightOvertimeRate`, `mealAllowanceDailyRate`, `mealCycleDays`, `mealCycleStartDate`, `sixthDayMealIncentive`).
 
 ## 3. Pemisahan Akses (URL Parameter)
-- **Mode Admin**: URL utama tanpa `mode=driver`. Akses penuh: koreksi manual, hapus riwayat, tambah pengemudi, ekspor CSV, dan tab *Aturan & Tarif*.
-- **Mode Pengemudi**: URL dengan `?url=<APPS_SCRIPT_URL>&mode=driver`. Menyembunyikan koreksi manual, tombol hapus, tambah pengemudi, badge tarif, teks instruksi hapus, dan tab *Aturan & Tarif*; tetap memiliki Absen Cepat Real-Time, Catatan/Rute, dan riwayat dengan tombol urutkan tanggal.
+- **Mode Admin**: URL utama tanpa `mode=driver`. Akses penuh: koreksi manual, hapus riwayat, tambah pengemudi, ekspor CSV, tampilan nominal Rp uang makan rolling 5 hari & insentif hari ke-6, dan tab *Aturan & Tarif*.
+- **Mode Pengemudi**: URL dengan `?url=<APPS_SCRIPT_URL>&mode=driver`. Menyembunyikan koreksi manual, tombol hapus, tambah pengemudi, badge tarif, teks instruksi hapus, dan tab *Aturan & Tarif*; kartu progres uang makan & banner Hari 1/5 hanya menampilkan progres hari/paket tanpa nominal Rp; tetap memiliki Absen Cepat Real-Time, Catatan/Rute, dan riwayat dengan tombol urutkan tanggal.
 
 ## 4. Aturan Bisnis & Keputusan Teknis (Final)
 - **Pengemudi**: Tunggal — Arifin (`B 1712 WMW`), tanpa data dummy awal.
@@ -23,10 +23,12 @@ Aplikasi web **AbsenDriver** untuk menggantikan absensi kertas manual bagi penge
 - **Periode Cutoff & Pembayaran**: Tanggal **3 bulan berjalan s/d tanggal 2 bulan berikutnya**, dibayar setiap **tanggal 3** (mencegah double counting di tanggal 2).
 - **Zona Waktu**: Dikunci ke **WIB (`UTC+7` / `Asia/Jakarta`)** terlepas dari zona waktu perangkat.
 - **Lokasi GPS**: Diambil via `navigator.geolocation` saat Absen Masuk & Pulang, disimpan sebagai link Google Maps di kolom terpisah (`GPS Masuk` & `GPS Pulang`). `Code.gs` memulihkan `gpsIn` otomatis dari `StatusAktif` saat Absen Pulang, dan memakai `asText()` agar Google Sheets tidak mengonversi `HH:mm` / `YYYY-MM-DD` menjadi objek `Date`.
-- **Sinkronisasi Pengaturan**: Perubahan di tab *Aturan & Tarif* tersimpan ke tab `Pengaturan` dan langsung memperbarui perhitungan serta UI di semua perangkat tanpa deploy ulang ke GitHub.
-- **Notifikasi Hari ke-6 (On-Call)**: Tidak ada kartu/perhitungan uang makan 5 hari. Sistem memantau minggu kerja (Senin–Minggu) dan menampilkan banner oranye, toast, serta badge *On-Call ke-6* jika masuk pada hari ke-6 (1 hari libur mingguan fleksibel).
+- **Sinkronisasi Pengaturan**: Perubahan di tab *Aturan & Tarif* (termasuk tarif makan, jumlah hari per paket, tanggal mulai siklus, dan tarif insentif hari ke-6) tersimpan ke tab `Pengaturan` dan langsung memperbarui perhitungan serta UI di semua perangkat tanpa deploy ulang ke GitHub.
+- **Uang Makan Rolling 5 Hari (Senin–Jumat)**: Default **Rp 30.000/hari** dengan lump sum 5 hari = **Rp 150.000** lintas minggu. Pengurangan kuota kartu makan (`H1–H5`) **HANYA** berlaku untuk hari masuk **Senin s/d Jumat** (sejak tanggal mulai siklus jika diisi); absen pada **Weekend (Sabtu/Minggu)** dan **Hari ke-6 On-Call** tidak memotong kuota makan dan diberi badge *Weekend • Non-Kuota* / *Kuota Tidak Dipotong* beserta catatan di kartu makan agar bebas double counting. Kartu progres 5 slot (`H1–H5`) tampil di bawah kartu KPI, banner notifikasi muncul setiap masuk **Hari 1/5**, dan nominalnya **dipisahkan dari Total Benefit (Tgl 3)**. Di `mode=driver`, kartu dan banner hanya menampilkan progres hari/paket tanpa nominal Rp.
+- **Insentif Uang Makan Hari ke-6 (On-Call)**: Jika masuk 6 hari dalam 1 minggu kalender (Senin–Minggu), sistem menampilkan banner oranye, toast, serta badge *On-Call ke-6* + *Kuota Tidak Dipotong*. Default insentif **Rp 30.000/kejadian**, tidak memotong kuota makan 5 hari, dan nominalnya masuk ke **Total Benefit (Tgl 3)**, tabel **Rekap**, serta ekspor **CSV**.
 - **Urutan Riwayat**: Toggle urutan tanggal (`Terlama ↑` / `Terbaru ↓`), default terlama ke terbaru.
 
 ## 5. Status & Catatan Terakhir
-- `index.html` dan `Code.gs` sudah mencakup penghapusan kartu uang makan, banner On-Call hari ke-6, periode cutoff tanggal 3–2 WIB, sinkronisasi `Pengaturan`, dan pemisahan kolom `GPS Masuk` / `GPS Pulang`.
+- `index.html` sudah mencakup kartu progres Uang Makan Rolling 5 Hari (Senin–Jumat) lintas minggu dengan 5 slot (`H1–H5`), banner notifikasi Hari 1/5, perlindungan non-kuota untuk Weekend & On-Call Hari ke-6, mode driver tanpa nominal Rp pada kartu makan, tambahan Insentif Uang Makan Hari ke-6 di Total Benefit (Tgl 3), Rekap & CSV, serta sinkronisasi pengaturan makan/insentif ke tab `Pengaturan` Google Sheets.
+- Pastikan `Code.gs` pada tab `Pengaturan` menyimpan seluruh kunci pengaturan termasuk `mealCycleStartDate` sebagai teks (`asText()`) agar format `YYYY-MM-DD` tidak terkonversi oleh Google Sheets.
 - Setiap ada perubahan aturan bisnis atau fitur baru, perbarui juga file ini agar konteks tetap sinkron.
