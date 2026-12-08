@@ -87,6 +87,15 @@
       </div>
     </div>
 
+    <!-- Notifikasi Uang Makan Hari 1/5 -->
+    <div id="meal-day1-banner" class="hidden rounded-2xl bg-teal-50 border border-teal-200 px-4 py-3 flex items-start gap-3 shadow-sm">
+      <span class="mt-0.5 text-teal-600 shrink-0 text-lg leading-none">&#127869;&#65039;</span>
+      <div class="text-xs sm:text-sm text-teal-900">
+        <span id="meal-day1-banner-title" class="font-bold">Notifikasi Uang Makan (Hari 1/5):</span>
+        <span id="meal-day1-banner-text"></span>
+      </div>
+    </div>
+
     <!-- KPI Summary Cards -->
     <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
@@ -129,17 +138,21 @@
 
       <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Benefit Lembur</span>
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Benefit (Tgl 3)</span>
           <span id="badge-total-rate" class="px-2 py-0.5 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-700">Rp 15rb/jam</span>
         </div>
         <div class="mt-2 flex items-baseline gap-2">
           <span id="kpi-total-pay" class="text-2xl font-extrabold text-emerald-700 tabular-nums">Rp 0</span>
         </div>
-        <p id="kpi-monthly-ot" class="mt-3 text-xs text-slate-600 tabular-nums">Lembur bulanan: 0 jam (Rp 0)</p>
-        <p id="kpi-total-target-note" class="mt-1 text-xs text-slate-500">Kelebihan jam &le; 21.00 di atas 198 jam</p>
+        <p id="kpi-monthly-ot" class="mt-2.5 text-xs text-slate-600 tabular-nums">Lembur bulanan: 0 jam (Rp 0)</p>
+        <p id="kpi-sixth-day-incentive" class="mt-0.5 text-xs text-orange-700 tabular-nums font-medium">Insentif Hari ke-6: 0&times; (Rp 0)</p>
+        <p id="kpi-total-target-note" class="mt-1 text-[11px] text-slate-500">Terpisah dari uang makan rolling 5 hari</p>
       </div>
 
     </section>
+
+    <!-- Kartu Progres Uang Makan Rolling 5 Hari (Senin-Jumat) -->
+    <section id="meal-cards-section" class="space-y-4"></section>
 
     <!-- TAB 1: CATAT ABSENSI -->
     <section id="tab-absensi" class="tab-panel space-y-6">
@@ -245,6 +258,10 @@
                   <span class="text-slate-600">Status Standar 9 Jam:</span>
                   <span id="prev-status" class="font-semibold text-emerald-700">Sesuai Standar (9 jam)</span>
                 </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-600">Status Kartu Makan:</span>
+                  <span id="prev-meal-quota" class="font-semibold text-teal-700">Hari Kerja (Potong 1 Kuota)</span>
+                </div>
               </div>
 
               <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition shadow-sm">
@@ -312,7 +329,8 @@
                 <th class="py-3 px-3 font-semibold text-right">Lembur Bulanan</th>
                 <th class="py-3 px-3 font-semibold text-right">Benefit Malam</th>
                 <th class="py-3 px-3 font-semibold text-right">Benefit Bulanan</th>
-                <th class="py-3 px-4 font-semibold text-right">Total Benefit</th>
+                <th class="py-3 px-3 font-semibold text-right">Insentif Hari ke-6</th>
+                <th class="py-3 px-4 font-semibold text-right">Total Benefit (Tgl 3)</th>
               </tr>
             </thead>
             <tbody id="summary-tbody" class="divide-y divide-slate-100">
@@ -334,10 +352,10 @@
     <section id="tab-aturan" class="tab-panel hidden space-y-6">
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-          <h2 class="text-base font-bold text-slate-900">Konfigurasi Aturan Kerja &amp; Lembur</h2>
-          <p class="text-xs text-slate-500 mt-0.5">Nilai default sudah disesuaikan dengan ketentuan Anda.</p>
+          <h2 class="text-base font-bold text-slate-900">Konfigurasi Aturan Kerja, Lembur &amp; Uang Makan</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Nilai default sudah disesuaikan dengan ketentuan Anda dan otomatis tersinkron ke Google Sheets.</p>
 
-          <form id="settings-form" class="mt-4 space-y-3.5">
+          <form id="settings-form" class="mt-4 space-y-4">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label for="set-daily-hours" class="block text-xs font-semibold text-slate-700 mb-1">Standar Jam Kerja Harian (Jam)</label>
@@ -356,7 +374,35 @@
                 <input id="set-night-rate" type="number" min="0" step="1000" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm tabular-nums" />
               </div>
             </div>
-            <div>
+
+            <div class="pt-3 border-t border-slate-200 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-teal-700">Uang Makan Rolling &amp; Insentif Hari ke-6</h3>
+                <span id="set-meal-lumpsum-preview" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-teal-50 text-teal-700 tabular-nums">Lump Sum: Rp 150.000 / 5 hari</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="set-meal-daily-rate" class="block text-xs font-semibold text-slate-700 mb-1">Tarif Uang Makan Harian (Rp/hari)</label>
+                  <input id="set-meal-daily-rate" type="number" min="0" step="1000" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm tabular-nums" />
+                </div>
+                <div>
+                  <label for="set-meal-cycle-days" class="block text-xs font-semibold text-slate-700 mb-1">Jumlah Hari per Paket (Senin&ndash;Jumat)</label>
+                  <input id="set-meal-cycle-days" type="number" min="1" max="31" step="1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm tabular-nums" />
+                </div>
+                <div>
+                  <label for="set-meal-start-date" class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Mulai Siklus Uang Makan</label>
+                  <input id="set-meal-start-date" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm tabular-nums" />
+                  <p class="text-[11px] text-slate-500 mt-1">Opsional: kosongkan untuk hitung mulai dari absen Senin&ndash;Jumat pertama.</p>
+                </div>
+                <div>
+                  <label for="set-sixth-day-incentive" class="block text-xs font-semibold text-slate-700 mb-1">Tarif Insentif Hari ke-6 (Rp/kejadian)</label>
+                  <input id="set-sixth-day-incentive" type="number" min="0" step="1000" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm tabular-nums" />
+                  <p class="text-[11px] text-slate-500 mt-1">Masuk Total Benefit (Tgl 3) &amp; tidak memotong kuota makan.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-200">
               <label for="set-gsheets-url" class="block text-xs font-semibold text-slate-700 mb-1">URL Web App Google Apps Script (Sinkronisasi Google Sheets)</label>
               <input id="set-gsheets-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
               <p class="text-[11px] text-slate-500 mt-1">Opsional: isi URL deploy Apps Script agar absen Arifin otomatis tersimpan ke Google Sheets Anda.</p>
@@ -413,6 +459,10 @@
         monthlyOvertimeRate: 15000,
         nightCutoffMinutes: 21 * 60, // 21:00
         nightOvertimeRate: 15000,
+        mealAllowanceDailyRate: 30000,
+        mealCycleDays: 5,
+        mealCycleStartDate: '',
+        sixthDayMealIncentive: 30000,
         gsheetsUrl: ''
       };
 
@@ -445,8 +495,58 @@
         return `${y}-${String(m).padStart(2, '0')}`;
       }
 
+      function getPeriodMonthForDate(dateStr) {
+        if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return getCurrentMonthStr();
+        let [y, m, d] = dateStr.split('-').map(Number);
+        if (d <= 2) {
+          m -= 1;
+          if (m === 0) {
+            m = 12;
+            y -= 1;
+          }
+        }
+        return `${y}-${String(m).padStart(2, '0')}`;
+      }
+
       function getTodayStr() {
         return getWIBParts().dateStr;
+      }
+
+      function getDayOfWeekISO(dateStr) {
+        if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return -1;
+        const [y, m, d] = dateStr.split('-').map(Number);
+        return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); // 0=Min, 1=Sen..5=Jum, 6=Sab
+      }
+
+      function isWeekendDate(dateStr) {
+        const dow = getDayOfWeekISO(dateStr);
+        return dow === 0 || dow === 6;
+      }
+
+      function getDayNameShortID(dateStr) {
+        const names = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+        const dow = getDayOfWeekISO(dateStr);
+        return dow >= 0 ? names[dow] : '';
+      }
+
+      function formatDayMonthShortID(isoDate) {
+        if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return '-';
+        const [, m, d] = isoDate.split('-').map(Number);
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        return `${String(d).padStart(2, '0')} ${months[(m || 1) - 1]}`;
+      }
+
+      function normalizeDateSetting(val) {
+        if (!val) return '';
+        const str = String(val).trim();
+        if (!str) return '';
+        if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+        const parsed = new Date(str);
+        if (!isNaN(parsed.getTime())) {
+          const wib = new Date(parsed.getTime() + 7 * 3600 * 1000);
+          return `${wib.getUTCFullYear()}-${String(wib.getUTCMonth() + 1).padStart(2, '0')}-${String(wib.getUTCDate()).padStart(2, '0')}`;
+        }
+        return '';
       }
 
       function createSampleState() {
@@ -549,7 +649,7 @@
         return dt.toISOString().slice(0, 10);
       }
 
-      function getDriverSixthDayInfo(driverId, monthStr) {
+      function getDriverSixthDayInfo(driverId, monthStr, includeActive = true) {
         const weekMap = {}; // mondayISO -> Set of unique dates
         state.logs
           .filter((l) => l.driverId === driverId && l.date)
@@ -559,11 +659,13 @@
             weekMap[mon].add(l.date);
           });
 
-        const active = state.activeShifts[driverId];
-        if (active && active.date) {
-          const mon = getMondayOfDate(active.date);
-          if (!weekMap[mon]) weekMap[mon] = new Set();
-          weekMap[mon].add(active.date);
+        if (includeActive) {
+          const active = state.activeShifts[driverId];
+          if (active && active.date) {
+            const mon = getMondayOfDate(active.date);
+            if (!weekMap[mon]) weekMap[mon] = new Set();
+            weekMap[mon].add(active.date);
+          }
         }
 
         const onCallDates = new Set();
@@ -580,6 +682,112 @@
         });
 
         return { onCallDates, onCallInPeriod };
+      }
+
+      function computeDriverMealCycle(driverId, monthStr) {
+        const s = state.settings;
+        const cycleDays = Math.max(1, Math.round(Number(s.mealCycleDays) || 5));
+        const dailyRate = Math.max(0, Number(s.mealAllowanceDailyRate) || 0);
+        const packageAmount = dailyRate * cycleDays;
+        const startDate = normalizeDateSetting(s.mealCycleStartDate);
+
+        const sixthInfo = getDriverSixthDayInfo(driverId, monthStr, true);
+        const onCallDates = sixthInfo.onCallDates;
+
+        const completedDates = new Set();
+        state.logs
+          .filter((l) => l.driverId === driverId && l.date)
+          .forEach((l) => completedDates.add(l.date));
+
+        const active = state.activeShifts[driverId];
+        const activeDate = active && active.date ? active.date : null;
+
+        const allUniqueDates = new Set(completedDates);
+        if (activeDate) allUniqueDates.add(activeDate);
+
+        const sortedAllDates = Array.from(allUniqueDates).sort();
+
+        const qualifyingDates = [];
+        const dateSlotMap = {};
+        const nonQuotaInPeriod = [];
+        const packageStartDates = [];
+
+        sortedAllDates.forEach((d) => {
+          const weekend = isWeekendDate(d);
+          const onCall = onCallDates.has(d);
+
+          if ((weekend || onCall) && isDateInPeriod(d, monthStr)) {
+            nonQuotaInPeriod.push({ date: d, isWeekend: weekend, isOnCall: onCall });
+          }
+
+          // Pengurangan kartu makan HANYA berlaku untuk hari masuk Senin s/d Jumat.
+          // Absen Weekend (Sabtu/Minggu) dan Hari ke-6 On-Call TIDAK memotong kuota.
+          if (weekend || onCall) return;
+          if (startDate && d < startDate) return;
+
+          const idx = qualifyingDates.length;
+          const packageNum = Math.floor(idx / cycleDays) + 1;
+          const slotIndex = (idx % cycleDays) + 1;
+          const isDayOne = slotIndex === 1;
+
+          qualifyingDates.push(d);
+          dateSlotMap[d] = {
+            packageNum,
+            slotIndex,
+            cycleDays,
+            isDayOne,
+            isActiveOnly: !completedDates.has(d) && d === activeDate
+          };
+          if (isDayOne) {
+            packageStartDates.push({ date: d, packageNum });
+          }
+        });
+
+        const totalQualifyingDays = qualifyingDates.length;
+        const totalPackagesStarted = totalQualifyingDays > 0 ? Math.ceil(totalQualifyingDays / cycleDays) : 0;
+        const completedPackages = Math.floor(totalQualifyingDays / cycleDays);
+        const currentPackageNum = totalQualifyingDays > 0 ? Math.floor((totalQualifyingDays - 1) / cycleDays) + 1 : 1;
+        const dayInCycle = totalQualifyingDays > 0 ? ((totalQualifyingDays - 1) % cycleDays) + 1 : 0;
+        const remainingInCycle = totalQualifyingDays > 0 ? cycleDays - dayInCycle : cycleDays;
+        const isCurrentlyDayOne = totalQualifyingDays > 0 && dayInCycle === 1;
+        const latestQualifyingDate = totalQualifyingDays > 0 ? qualifyingDates[totalQualifyingDays - 1] : null;
+
+        const currentPackageStartIdx = totalQualifyingDays > 0 ? (currentPackageNum - 1) * cycleDays : 0;
+        const slots = [];
+        for (let i = 0; i < cycleDays; i++) {
+          const d = totalQualifyingDays > 0 ? qualifyingDates[currentPackageStartIdx + i] || null : null;
+          slots.push({
+            slotNum: i + 1,
+            label: `H${i + 1}`,
+            date: d,
+            filled: Boolean(d),
+            isLatest: Boolean(d && d === latestQualifyingDate),
+            isActiveOnly: Boolean(d && !completedDates.has(d) && d === activeDate)
+          });
+        }
+
+        const packagesStartedInPeriod = packageStartDates.filter((p) => isDateInPeriod(p.date, monthStr));
+        const mealLumpSumInPeriod = packagesStartedInPeriod.length * packageAmount;
+
+        return {
+          cycleDays,
+          dailyRate,
+          packageAmount,
+          startDate,
+          totalQualifyingDays,
+          totalPackagesStarted,
+          completedPackages,
+          currentPackageNum,
+          dayInCycle,
+          remainingInCycle,
+          isCurrentlyDayOne,
+          latestQualifyingDate,
+          slots,
+          dateSlotMap,
+          nonQuotaInPeriod,
+          packagesStartedInPeriod,
+          mealLumpSumInPeriod
+        };
       }
 
       // Time & Calculation Helpers
@@ -640,7 +848,16 @@
         const adjustedTarget = s.monthlyTargetHours;
         const monthlyOtHours = Math.max(0, regularHours - adjustedTarget);
         const monthlyOtPay = Math.round(monthlyOtHours * s.monthlyOvertimeRate);
-        const totalOtPay = nightOtPay + monthlyOtPay;
+
+        // Insentif Uang Makan Hari ke-6 (masuk 6 hari dalam 1 minggu kalender Senin-Minggu)
+        const sixthInfo = getDriverSixthDayInfo(driverId, monthStr, false);
+        const sixthDayCount = sixthInfo.onCallInPeriod.length;
+        const sixthDayRate = Math.max(0, Number(s.sixthDayMealIncentive) || 0);
+        const sixthDayIncentivePay = Math.round(sixthDayCount * sixthDayRate);
+
+        // Total Benefit (Tgl 3): Lembur Malam + Lembur Bulanan + Insentif Hari ke-6
+        // Uang makan rolling 5 hari terpisah dan tidak digabung di sini.
+        const totalOtPay = nightOtPay + monthlyOtPay + sixthDayIncentivePay;
         const remainingHours = Math.max(0, adjustedTarget - regularHours);
         const progressPct = adjustedTarget > 0 ? Math.min(100, (regularHours / adjustedTarget) * 100) : 100;
 
@@ -653,6 +870,9 @@
           adjustedTarget,
           monthlyOtHours,
           monthlyOtPay,
+          sixthDayCount,
+          sixthDayDates: sixthInfo.onCallInPeriod,
+          sixthDayIncentivePay,
           totalOtPay,
           remainingHours,
           progressPct
@@ -679,6 +899,11 @@
         const target = st.monthlyTargetHours;
         const mRate = st.monthlyOvertimeRate;
         const nRate = st.nightOvertimeRate;
+        const mealDaily = Math.max(0, Number(st.mealAllowanceDailyRate) || 0);
+        const mealDays = Math.max(1, Math.round(Number(st.mealCycleDays) || 5));
+        const mealLump = mealDaily * mealDays;
+        const sixthRate = Math.max(0, Number(st.sixthDayMealIncentive) || 0);
+        const mealStart = normalizeDateSetting(st.mealCycleStartDate);
 
         const badgeNight = document.getElementById('badge-night-rate');
         if (badgeNight) badgeNight.textContent = `${formatShortRp(nRate)}/jam`;
@@ -694,11 +919,11 @@
         if (nightNote) nightNote.textContent = `Tidak masuk hitungan target ${target} jam`;
 
         const totalNote = document.getElementById('kpi-total-target-note');
-        if (totalNote) totalNote.textContent = `Kelebihan jam ≤ 21.00 di atas ${target} jam`;
+        if (totalNote) totalNote.textContent = `Terpisah dari uang makan rolling ${mealDays} hari`;
 
         const rekapSub = document.getElementById('rekap-subtitle');
         if (rekapSub) {
-          rekapSub.textContent = `Jam > 21.00 dihitung lembur ${formatShortRp(nRate)}/jam & tidak masuk target ${target} jam; kelebihan jam ≤ 21.00 di atas ${target} jam dihitung ${formatShortRp(mRate)}/jam.`;
+          rekapSub.textContent = `Jam > 21.00 dihitung lembur ${formatShortRp(nRate)}/jam & tidak masuk target ${target} jam; kelebihan jam ≤ 21.00 di atas ${target} jam dihitung ${formatShortRp(mRate)}/jam; Insentif Hari ke-6 (${formatShortRp(sixthRate)}/kejadian) masuk Total Benefit (Tgl 3). Uang makan rolling ${mealDays} hari terpisah.`;
         }
 
         const chartSub = document.getElementById('chart-subtitle');
@@ -726,8 +951,12 @@
               <span><strong>Lembur Malam &gt; 21.00 (${formatRp(nRate)}/jam):</strong> Setiap jam kerja setelah pukul 21.00 langsung dihitung lembur ${formatRp(nRate)}/jam dan tidak masuk dalam komponen perhitungan pencapaian target ${target} jam (target ${target} jam hanya dihitung sampai dengan pukul 21.00).</span>
             </li>
             <li class="flex gap-2.5">
-              <span class="w-6 h-6 rounded-full bg-orange-100 text-orange-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">5</span>
-              <span><strong>Notifikasi On-Call Hari ke-6:</strong> Jika pengemudi masuk kerja di hari ke-6 dalam minggu yang sama (Senin–Minggu, dengan 1 hari libur fleksibel), aplikasi otomatis menampilkan notifikasi dan tanda <em>On-Call ke-6</em> untuk tambahan uang makan.</span>
+              <span class="w-6 h-6 rounded-full bg-teal-100 text-teal-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">5</span>
+              <span><strong>Uang Makan Rolling ${mealDays} Hari (${formatRp(mealDaily)}/hari &bull; Lump Sum ${formatRp(mealLump)}):</strong> Dihitung lintas minggu HANYA untuk hari masuk <strong>Senin s/d Jumat</strong>${mealStart ? ` mulai ${formatShortDateID(mealStart)}` : ''}. Absen pada <strong>Weekend (Sabtu/Minggu)</strong> dan <strong>Hari ke-6 On-Call</strong> ditandai <em>Weekend &bull; Non-Kuota</em> / <em>Kuota Tidak Dipotong</em> agar bebas double counting. Banner notifikasi muncul setiap masuk Hari 1/${mealDays}, dan nominalnya <strong>terpisah dari Total Benefit (Tgl 3)</strong>.</span>
+            </li>
+            <li class="flex gap-2.5">
+              <span class="w-6 h-6 rounded-full bg-orange-100 text-orange-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">6</span>
+              <span><strong>Insentif Uang Makan Hari ke-6 (${formatRp(sixthRate)}/kejadian):</strong> Jika pengemudi masuk kerja di hari ke-6 dalam 1 minggu kalender (Senin–Minggu), otomatis mendapat tanda <em>On-Call ke-6</em>, <strong>tidak memotong kuota makan ${mealDays} hari</strong>, dan nominalnya masuk ke <strong>Total Benefit (Tgl 3)</strong>, tabel Rekap, serta ekspor CSV.</span>
             </li>
           `;
         }
@@ -745,7 +974,7 @@
         setTimeout(() => {
           el.classList.add('opacity-0');
           setTimeout(() => el.remove(), 300);
-        }, 2800);
+        }, 3200);
       }
 
       function openModal({ title, body, extraHtml = '', confirmText = 'Konfirmasi', confirmClass = 'bg-indigo-600 hover:bg-indigo-700', onConfirm }) {
@@ -794,6 +1023,141 @@
         }
       }
 
+      function renderMealCards(targetDrivers, month) {
+        const section = document.getElementById('meal-cards-section');
+        if (!section) return;
+
+        const dayOneAlerts = [];
+        const cycleDaysDefault = Math.max(1, Math.round(Number(state.settings.mealCycleDays) || 5));
+
+        section.innerHTML = targetDrivers.map((d) => {
+          const meal = computeDriverMealCycle(d.id, month);
+          if (meal.isCurrentlyDayOne && meal.latestQualifyingDate) {
+            if (isDriverMode) {
+              dayOneAlerts.push(
+                `${d.name} masuk Hari 1/${meal.cycleDays} Paket #${meal.currentPackageNum} (${formatShortDateID(meal.latestQualifyingDate)}) — Siklus kartu makan ${meal.cycleDays} hari (Senin–Jumat) baru dimulai.`
+              );
+            } else {
+              dayOneAlerts.push(
+                `${d.name} masuk Hari 1/${meal.cycleDays} Paket #${meal.currentPackageNum} (${formatShortDateID(meal.latestQualifyingDate)}) — Waktunya pencairan uang makan lump sum ${formatRp(meal.packageAmount)} (${meal.cycleDays} hari Senin–Jumat, terpisah dari Total Benefit Tgl 3).`
+              );
+            }
+          }
+
+          const isPackageComplete = meal.totalQualifyingDays > 0 && meal.dayInCycle === meal.cycleDays;
+          const statusBadgeText = meal.totalQualifyingDays === 0
+            ? `Belum Dimulai • 0/${meal.cycleDays}`
+            : `Paket #${meal.currentPackageNum} • Hari ${meal.dayInCycle}/${meal.cycleDays}`;
+          const statusBadgeClass = meal.isCurrentlyDayOne
+            ? 'bg-teal-100 text-teal-800 border border-teal-200'
+            : isPackageComplete
+              ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+              : 'bg-indigo-50 text-indigo-700 border border-indigo-200';
+
+          const gridColsClass = meal.cycleDays <= 5
+            ? 'grid-cols-2 sm:grid-cols-5'
+            : 'grid-cols-2 sm:grid-cols-5 lg:grid-cols-7';
+
+          const slotsHtml = meal.slots.map((slot) => {
+            if (slot.filled) {
+              const ringClass = slot.isLatest ? 'ring-2 ring-teal-500/40' : '';
+              return `
+                <div class="rounded-xl p-2.5 border ${slot.isActiveOnly ? 'bg-amber-50/70 border-amber-300' : 'bg-teal-50/80 border-teal-200'} ${ringClass} flex flex-col justify-between min-h-[72px]">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="text-xs font-extrabold ${slot.isActiveOnly ? 'text-amber-800' : 'text-teal-800'} tabular-nums">${slot.label}</span>
+                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full ${slot.isActiveOnly ? 'bg-amber-200/80 text-amber-900' : 'bg-teal-600 text-white'}">${slot.isActiveOnly ? 'Aktif' : '&#10003;'}</span>
+                  </div>
+                  <div class="mt-1.5">
+                    <div class="text-xs font-bold text-slate-900 tabular-nums">${getDayNameShortID(slot.date)}, ${formatDayMonthShortID(slot.date)}</div>
+                    <div class="text-[10px] text-slate-500 tabular-nums">${slot.date}</div>
+                  </div>
+                </div>
+              `;
+            }
+            return `
+              <div class="rounded-xl p-2.5 border border-dashed border-slate-300 bg-slate-50/70 flex flex-col justify-between min-h-[72px]">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-xs font-bold text-slate-400 tabular-nums">${slot.label}</span>
+                  <span class="text-[10px] font-medium text-slate-400">Kosong</span>
+                </div>
+                <div class="mt-1.5 text-[11px] text-slate-400">Menunggu Senin&ndash;Jumat</div>
+              </div>
+            `;
+          }).join('');
+
+          const nonQuotaCount = meal.nonQuotaInPeriod.length;
+          const nonQuotaOnCallCount = meal.nonQuotaInPeriod.filter((x) => x.isOnCall).length;
+          const nonQuotaDetail = nonQuotaOnCallCount > 0
+            ? `termasuk ${nonQuotaOnCallCount} On-Call ke-6`
+            : 'Weekend • Non-Kuota';
+
+          return `
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-3.5">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="space-y-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h2 class="text-sm sm:text-base font-bold text-slate-900">${isDriverMode ? `Progres Kartu Makan Rolling ${meal.cycleDays} Hari (Senin–Jumat)` : `Kartu Uang Makan Rolling ${meal.cycleDays} Hari (Senin–Jumat)`}</h2>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold tabular-nums ${statusBadgeClass}">${statusBadgeText}</span>
+                    ${!isDriverMode ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">Terpisah dari Total Benefit (Tgl 3)</span>' : ''}
+                  </div>
+                  <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                    <span class="font-semibold text-slate-700">${d.name} (${d.plate})</span>
+                    <span class="tabular-nums">Sisa kuota paket ini: <strong class="text-slate-800">${meal.remainingInCycle} hari</strong></span>
+                    <span class="tabular-nums">Paket selesai: <strong class="text-slate-800">${meal.completedPackages}</strong></span>
+                    ${meal.startDate ? `<span class="tabular-nums">Mulai siklus: <strong class="text-slate-700">${formatShortDateID(meal.startDate)}</strong></span>` : ''}
+                  </div>
+                </div>
+                ${isDriverMode ? '' : `
+                  <div class="text-left sm:text-right bg-teal-50/70 border border-teal-100 rounded-xl px-3.5 py-2 shrink-0">
+                    <div class="text-[11px] font-semibold uppercase tracking-wider text-teal-700">Lump Sum ${meal.cycleDays} Hari</div>
+                    <div class="text-lg font-extrabold text-teal-800 tabular-nums leading-tight">${formatRp(meal.packageAmount)}</div>
+                    <div class="text-[11px] text-slate-600 tabular-nums">${formatRp(meal.dailyRate)}/hari &bull; Periode ini: <strong>${meal.packagesStartedInPeriod.length} paket (${formatRp(meal.mealLumpSumInPeriod)})</strong></div>
+                  </div>
+                `}
+              </div>
+
+              <div class="grid ${gridColsClass} gap-2.5">
+                ${slotsHtml}
+              </div>
+
+              ${isPackageComplete ? `
+                <div class="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs text-emerald-900 font-medium">
+                  Paket #${meal.currentPackageNum} lengkap (${meal.cycleDays}/${meal.cycleDays} hari kerja Senin&ndash;Jumat). Hari kerja Senin&ndash;Jumat berikutnya otomatis memulai <strong>Paket #${meal.currentPackageNum + 1} (Hari 1/${meal.cycleDays})</strong>.
+                </div>
+              ` : ''}
+
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-[11px] text-slate-600">
+                <p class="leading-relaxed">
+                  <strong class="text-slate-800">Catatan Bebas Double Counting:</strong> Pengurangan kartu makan (H1&ndash;H${meal.cycleDays}) <strong>HANYA</strong> berlaku untuk absen hari kerja <strong>Senin&ndash;Jumat</strong> (lintas minggu). Absen pada <strong>Weekend (Sabtu/Minggu)</strong> dan <strong>Hari ke-6 On-Call</strong> bertanda <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">Weekend &bull; Non-Kuota</span> / <span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-semibold">Kuota Tidak Dipotong</span> dan tidak memotong kuota makan.
+                </p>
+                ${nonQuotaCount > 0 ? `
+                  <span class="px-2 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 font-semibold whitespace-nowrap tabular-nums">
+                    Non-Kuota Periode Ini: ${nonQuotaCount} hari (${nonQuotaDetail} &bull; Kuota Tidak Dipotong)
+                  </span>
+                ` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const mealBanner = document.getElementById('meal-day1-banner');
+        const mealBannerTitle = document.getElementById('meal-day1-banner-title');
+        const mealBannerText = document.getElementById('meal-day1-banner-text');
+        if (mealBanner && mealBannerText) {
+          if (mealBannerTitle) {
+            mealBannerTitle.textContent = isDriverMode
+              ? `Progres Kartu Makan (Hari 1/${cycleDaysDefault}):`
+              : `Notifikasi Uang Makan (Hari 1/${cycleDaysDefault}):`;
+          }
+          if (dayOneAlerts.length > 0) {
+            mealBannerText.textContent = dayOneAlerts.join(' | ');
+            mealBanner.classList.remove('hidden');
+          } else {
+            mealBanner.classList.add('hidden');
+          }
+        }
+      }
+
       function renderKPIs() {
         const month = state.selectedMonth;
         const targetDrivers = state.selectedDriver === 'all'
@@ -809,6 +1173,8 @@
           adjustedTarget: 0,
           monthlyOtHours: 0,
           monthlyOtPay: 0,
+          sixthDayCount: 0,
+          sixthDayIncentivePay: 0,
           totalOtPay: 0,
           remainingHours: 0
         };
@@ -823,6 +1189,8 @@
           agg.adjustedTarget += m.adjustedTarget;
           agg.monthlyOtHours += m.monthlyOtHours;
           agg.monthlyOtPay += m.monthlyOtPay;
+          agg.sixthDayCount += m.sixthDayCount;
+          agg.sixthDayIncentivePay += m.sixthDayIncentivePay;
           agg.totalOtPay += m.totalOtPay;
           agg.remainingHours += m.remainingHours;
         });
@@ -846,16 +1214,26 @@
 
         document.getElementById('kpi-total-pay').textContent = formatRp(agg.totalOtPay);
         document.getElementById('kpi-monthly-ot').textContent = `Lembur bulanan: ${formatHours(agg.monthlyOtHours)} (${formatRp(agg.monthlyOtPay)})`;
+        const sixthEl = document.getElementById('kpi-sixth-day-incentive');
+        if (sixthEl) {
+          sixthEl.textContent = `Insentif Hari ke-6: ${agg.sixthDayCount}× (${formatRp(agg.sixthDayIncentivePay)})`;
+        }
 
         const banner = document.getElementById('oncall-alert-banner');
         const bannerText = document.getElementById('oncall-alert-text');
+        const sixthRate = Math.max(0, Number(state.settings.sixthDayMealIncentive) || 0);
         if (banner && bannerText) {
           const alerts = [];
           targetDrivers.forEach((d) => {
-            const info = getDriverSixthDayInfo(d.id, month);
+            const info = getDriverSixthDayInfo(d.id, month, true);
             if (info.onCallInPeriod.length > 0) {
               const tglList = info.onCallInPeriod.map((dt) => formatShortDateID(dt)).join(', ');
-              alerts.push(`${d.name} masuk di hari ke-6 (On-Call) pada: ${tglList} — berhak mendapat tambahan uang makan.`);
+              if (isDriverMode) {
+                alerts.push(`${d.name} masuk di hari ke-6 (On-Call) pada: ${tglList} — berhak mendapat insentif uang makan Hari ke-6 (kuota kartu makan tidak dipotong).`);
+              } else {
+                const totalSixthRp = formatRp(info.onCallInPeriod.length * sixthRate);
+                alerts.push(`${d.name} masuk di hari ke-6 (On-Call) pada: ${tglList} — Insentif ${info.onCallInPeriod.length}× (${totalSixthRp}) masuk Total Benefit Tgl 3 & kuota kartu makan tidak dipotong.`);
+              }
             }
           });
           if (alerts.length > 0) {
@@ -865,6 +1243,8 @@
             banner.classList.add('hidden');
           }
         }
+
+        renderMealCards(targetDrivers, month);
       }
 
       function formatMapsUrl(gpsVal) {
@@ -919,12 +1299,42 @@
         }
 
         const onCallCache = {};
+        const mealCache = {};
         tbody.innerHTML = filtered.map((l) => {
           const drv = state.drivers.find((d) => d.id === l.driverId);
           if (!onCallCache[l.driverId]) {
-            onCallCache[l.driverId] = getDriverSixthDayInfo(l.driverId, month).onCallDates;
+            onCallCache[l.driverId] = getDriverSixthDayInfo(l.driverId, month, true).onCallDates;
+          }
+          if (!mealCache[l.driverId]) {
+            mealCache[l.driverId] = computeDriverMealCycle(l.driverId, month);
           }
           const isOnCall = onCallCache[l.driverId].has(l.date);
+          const isWeekend = isWeekendDate(l.date);
+          const mealInfo = mealCache[l.driverId];
+          const mealSlot = mealInfo.dateSlotMap[l.date] || null;
+          const isBeforeCycleStart = Boolean(!isWeekend && !isOnCall && mealInfo.startDate && l.date < mealInfo.startDate);
+          const dayShort = getDayNameShortID(l.date);
+
+          const badges = [];
+          if (isOnCall) {
+            badges.push('<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-100 text-orange-700">On-Call ke-6</span>');
+            badges.push('<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">Kuota Tidak Dipotong</span>');
+          }
+          if (isWeekend) {
+            badges.push('<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">Weekend &bull; Non-Kuota</span>');
+            if (!isOnCall) {
+              badges.push('<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">Kuota Tidak Dipotong</span>');
+            }
+          }
+          if (mealSlot) {
+            const slotBadgeColor = mealSlot.isDayOne
+              ? 'bg-teal-100 text-teal-800 border border-teal-200'
+              : 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+            badges.push(`<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${slotBadgeColor}">Makan H${mealSlot.slotIndex}/${mealSlot.cycleDays} &bull; P${mealSlot.packageNum}</span>`);
+          } else if (isBeforeCycleStart) {
+            badges.push('<span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-500">Sebelum Siklus</span>');
+          }
+
           const res = computeShift(l.clockIn, l.clockOut, state.settings);
           const metDaily = res.totalHours >= state.settings.dailyStandardHours;
           const badgeClass = metDaily ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700';
@@ -934,9 +1344,10 @@
               <td class="py-3 px-4 whitespace-nowrap">
                 <div class="flex items-center gap-1.5">
                   <span class="font-semibold text-slate-900 tabular-nums">${l.date}</span>
-                  ${isOnCall ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-100 text-orange-700">On-Call ke-6</span>' : ''}
+                  ${dayShort ? `<span class="text-[11px] font-medium text-slate-500">(${dayShort})</span>` : ''}
                 </div>
-                <div class="text-xs text-slate-400 truncate max-w-[160px]">${l.note || '-'}</div>
+                ${badges.length > 0 ? `<div class="mt-1 flex flex-wrap gap-1">${badges.join('')}</div>` : ''}
+                <div class="mt-0.5 text-xs text-slate-400 truncate max-w-[180px]">${l.note || '-'}</div>
               </td>
               <td class="py-3 px-3 whitespace-nowrap font-medium text-slate-800">${drv ? drv.name : 'Tidak diketahui'}</td>
               <td class="py-3 px-3 whitespace-nowrap">
@@ -985,6 +1396,10 @@
             <td class="py-3 px-3 text-right tabular-nums font-semibold text-emerald-700">${formatHours(stats.monthlyOtHours)}</td>
             <td class="py-3 px-3 text-right tabular-nums text-purple-700">${formatRp(stats.nightOtPay)}</td>
             <td class="py-3 px-3 text-right tabular-nums text-emerald-700">${formatRp(stats.monthlyOtPay)}</td>
+            <td class="py-3 px-3 text-right tabular-nums ${stats.sixthDayCount > 0 ? 'text-orange-700 font-semibold' : 'text-slate-400'}">
+              <div>${formatRp(stats.sixthDayIncentivePay)}</div>
+              <div class="text-[11px] font-medium ${stats.sixthDayCount > 0 ? 'text-orange-600' : 'text-slate-400'}">${stats.sixthDayCount}&times; On-Call</div>
+            </td>
             <td class="py-3 px-4 text-right tabular-nums font-extrabold text-slate-900">${formatRp(stats.totalOtPay)}</td>
           </tr>
         `).join('');
@@ -1110,6 +1525,54 @@
           statusEl.textContent = `Kurang dari standar (${(std - res.totalHours).toFixed(1)} jam)`;
           statusEl.className = 'font-semibold text-amber-700';
         }
+
+        const mealQuotaEl = document.getElementById('prev-meal-quota');
+        const dateEl = document.getElementById('input-date');
+        const drvEl = document.getElementById('input-driver');
+        if (mealQuotaEl && dateEl && dateEl.value) {
+          const dt = dateEl.value;
+          const drvId = drvEl ? drvEl.value : '';
+          const weekend = isWeekendDate(dt);
+          const startDate = normalizeDateSetting(state.settings.mealCycleStartDate);
+
+          // Simulasi apakah tanggal ini menjadi Hari ke-6 On-Call di minggu yang sama
+          let isProjectedOnCall = false;
+          if (drvId) {
+            const mon = getMondayOfDate(dt);
+            const weekDates = new Set();
+            state.logs
+              .filter((l) => l.driverId === drvId && l.date && getMondayOfDate(l.date) === mon)
+              .forEach((l) => weekDates.add(l.date));
+            weekDates.add(dt);
+            const sortedWeek = Array.from(weekDates).sort();
+            isProjectedOnCall = sortedWeek.indexOf(dt) >= 5;
+          }
+
+          if (isProjectedOnCall) {
+            const sixthRate = Math.max(0, Number(state.settings.sixthDayMealIncentive) || 0);
+            mealQuotaEl.textContent = `On-Call ke-6 • Kuota Tidak Dipotong (+${formatRp(sixthRate)} Tgl 3)`;
+            mealQuotaEl.className = 'font-semibold text-orange-700';
+          } else if (weekend) {
+            mealQuotaEl.textContent = 'Weekend • Non-Kuota (Kuota Tidak Dipotong)';
+            mealQuotaEl.className = 'font-semibold text-amber-700';
+          } else if (startDate && dt < startDate) {
+            mealQuotaEl.textContent = 'Sebelum Tanggal Mulai Siklus';
+            mealQuotaEl.className = 'font-semibold text-slate-500';
+          } else {
+            mealQuotaEl.textContent = `${getDayNameShortID(dt)} (Senin–Jumat • Potong 1 Kuota)`;
+            mealQuotaEl.className = 'font-semibold text-teal-700';
+          }
+        }
+      }
+
+      function updateMealSettingsPreview() {
+        const previewEl = document.getElementById('set-meal-lumpsum-preview');
+        const rateEl = document.getElementById('set-meal-daily-rate');
+        const daysEl = document.getElementById('set-meal-cycle-days');
+        if (!previewEl || !rateEl || !daysEl) return;
+        const rate = Math.max(0, Number(rateEl.value) || 0);
+        const days = Math.max(1, Math.round(Number(daysEl.value) || 5));
+        previewEl.textContent = `Lump Sum: ${formatRp(rate * days)} / ${days} hari`;
       }
 
       function updateSyncIndicator() {
@@ -1153,11 +1616,26 @@
               state.activeShifts = data.activeShifts;
             }
             if (data.settings && typeof data.settings === 'object') {
-              ['dailyStandardHours', 'monthlyTargetHours', 'monthlyOvertimeRate', 'nightOvertimeRate'].forEach((k) => {
-                if (typeof data.settings[k] === 'number' && !isNaN(data.settings[k])) {
-                  state.settings[k] = data.settings[k];
+              [
+                'dailyStandardHours',
+                'monthlyTargetHours',
+                'monthlyOvertimeRate',
+                'nightOvertimeRate',
+                'mealAllowanceDailyRate',
+                'mealCycleDays',
+                'sixthDayMealIncentive'
+              ].forEach((k) => {
+                const rawVal = data.settings[k];
+                if (rawVal !== '' && rawVal !== null && rawVal !== undefined) {
+                  const num = Number(rawVal);
+                  if (!isNaN(num)) {
+                    state.settings[k] = k === 'mealCycleDays' ? Math.max(1, Math.round(num)) : Math.max(0, num);
+                  }
                 }
               });
+              if (Object.prototype.hasOwnProperty.call(data.settings, 'mealCycleStartDate')) {
+                state.settings.mealCycleStartDate = normalizeDateSetting(data.settings.mealCycleStartDate);
+              }
             }
             saveState();
             renderAll();
@@ -1176,6 +1654,16 @@
           document.getElementById('set-monthly-target').value = s.monthlyTargetHours;
           document.getElementById('set-monthly-rate').value = s.monthlyOvertimeRate;
           document.getElementById('set-night-rate').value = s.nightOvertimeRate;
+          const elMealRate = document.getElementById('set-meal-daily-rate');
+          if (elMealRate) elMealRate.value = s.mealAllowanceDailyRate;
+          const elMealDays = document.getElementById('set-meal-cycle-days');
+          if (elMealDays) elMealDays.value = s.mealCycleDays;
+          const elMealStart = document.getElementById('set-meal-start-date');
+          if (elMealStart) elMealStart.value = normalizeDateSetting(s.mealCycleStartDate);
+          const elSixthRate = document.getElementById('set-sixth-day-incentive');
+          if (elSixthRate) elSixthRate.value = s.sixthDayMealIncentive;
+          updateMealSettingsPreview();
+
           document.getElementById('set-gsheets-url').value = s.gsheetsUrl || '';
           const shareInput = document.getElementById('driver-share-link');
           if (shareInput) {
@@ -1274,9 +1762,19 @@
         renderQuickShiftUI();
         renderKPIs();
         pushToSheets({ action: 'clock_in', driverId: drvId, date: shiftData.date, clockIn: shiftData.clockIn, note: noteVal, gpsIn });
-        const sixthInfo = getDriverSixthDayInfo(drvId, state.selectedMonth);
+
+        const sixthInfo = getDriverSixthDayInfo(drvId, state.selectedMonth, true);
+        const mealInfo = computeDriverMealCycle(drvId, state.selectedMonth);
+        const todaySlot = mealInfo.dateSlotMap[shiftData.date];
+
         if (sixthInfo.onCallDates.has(shiftData.date)) {
-          showToast('Notifikasi: Pengemudi masuk di Hari ke-6 (On-Call) minggu ini!');
+          showToast('Notifikasi: Masuk Hari ke-6 (On-Call) minggu ini — Kuota kartu makan tidak dipotong!');
+        } else if (todaySlot && todaySlot.isDayOne) {
+          showToast(
+            isDriverMode
+              ? `Siklus Kartu Makan: Masuk Hari 1/${todaySlot.cycleDays} Paket #${todaySlot.packageNum}!`
+              : `Notifikasi Uang Makan: Masuk Hari 1/${todaySlot.cycleDays} Paket #${todaySlot.packageNum} — Waktunya pencairan ${formatRp(mealInfo.packageAmount)}!`
+          );
         } else {
           showToast(gpsIn ? 'Absen masuk & lokasi GPS dicatat.' : 'Absen masuk dicatat (tanpa GPS).');
         }
@@ -1318,6 +1816,15 @@
 
       document.getElementById('input-in').addEventListener('input', updateManualPreview);
       document.getElementById('input-out').addEventListener('input', updateManualPreview);
+      const inputDateListenerEl = document.getElementById('input-date');
+      if (inputDateListenerEl) inputDateListenerEl.addEventListener('change', updateManualPreview);
+      const inputDrvListenerEl = document.getElementById('input-driver');
+      if (inputDrvListenerEl) inputDrvListenerEl.addEventListener('change', updateManualPreview);
+
+      const mealRateInputEl = document.getElementById('set-meal-daily-rate');
+      if (mealRateInputEl) mealRateInputEl.addEventListener('input', updateMealSettingsPreview);
+      const mealDaysInputEl = document.getElementById('set-meal-cycle-days');
+      if (mealDaysInputEl) mealDaysInputEl.addEventListener('input', updateMealSettingsPreview);
 
       document.getElementById('manual-form').addEventListener('submit', (e) => {
         e.preventDefault();
@@ -1342,14 +1849,23 @@
         };
         const drv = state.drivers.find((d) => d.id === driverId);
         state.logs.push(newLog);
-        state.selectedMonth = date.slice(0, 7);
-        state.selectedMonth = getCurrentMonthStr();
-      document.getElementById('filter-month').value = state.selectedMonth;
+        state.selectedMonth = getPeriodMonthForDate(date);
+        document.getElementById('filter-month').value = state.selectedMonth;
         document.getElementById('input-note').value = '';
         saveState();
         renderAll();
         pushToSheets({ action: 'add', log: newLog, driverName: drv ? drv.name : 'Arifin', plate: drv ? drv.plate : 'B 1712 WMW', clearActive: false });
-        showToast('Catatan absensi berhasil disimpan.');
+
+        const sixthInfo = getDriverSixthDayInfo(driverId, state.selectedMonth, true);
+        const mealInfo = computeDriverMealCycle(driverId, state.selectedMonth);
+        const savedSlot = mealInfo.dateSlotMap[date];
+        if (sixthInfo.onCallDates.has(date)) {
+          showToast('Disimpan: Hari ke-6 On-Call — Insentif masuk Total Benefit Tgl 3 & kuota makan tidak dipotong.');
+        } else if (savedSlot && savedSlot.isDayOne) {
+          showToast(`Disimpan: Masuk Hari 1/${savedSlot.cycleDays} Paket #${savedSlot.packageNum} — Lump sum ${formatRp(mealInfo.packageAmount)}.`);
+        } else {
+          showToast('Catatan absensi berhasil disimpan.');
+        }
       });
 
       document.getElementById('logs-tbody').addEventListener('click', (e) => {
@@ -1402,10 +1918,20 @@
 
       document.getElementById('settings-form').addEventListener('submit', (e) => {
         e.preventDefault();
+        const parseNonNeg = (id, fallback) => {
+          const el = document.getElementById(id);
+          if (!el || el.value === '') return fallback;
+          const n = Number(el.value);
+          return isNaN(n) ? fallback : Math.max(0, n);
+        };
         state.settings.dailyStandardHours = Number(document.getElementById('set-daily-hours').value) || 9;
         state.settings.monthlyTargetHours = Number(document.getElementById('set-monthly-target').value) || 198;
-        state.settings.monthlyOvertimeRate = Number(document.getElementById('set-monthly-rate').value) || 0;
-        state.settings.nightOvertimeRate = Number(document.getElementById('set-night-rate').value) || 0;
+        state.settings.monthlyOvertimeRate = parseNonNeg('set-monthly-rate', 0);
+        state.settings.nightOvertimeRate = parseNonNeg('set-night-rate', 0);
+        state.settings.mealAllowanceDailyRate = parseNonNeg('set-meal-daily-rate', 30000);
+        state.settings.mealCycleDays = Math.max(1, Math.round(Number(document.getElementById('set-meal-cycle-days').value) || 5));
+        state.settings.mealCycleStartDate = normalizeDateSetting(document.getElementById('set-meal-start-date').value);
+        state.settings.sixthDayMealIncentive = parseNonNeg('set-sixth-day-incentive', 30000);
         state.settings.gsheetsUrl = document.getElementById('set-gsheets-url').value.trim();
         saveState();
         renderAll();
@@ -1416,11 +1942,15 @@
               dailyStandardHours: state.settings.dailyStandardHours,
               monthlyTargetHours: state.settings.monthlyTargetHours,
               monthlyOvertimeRate: state.settings.monthlyOvertimeRate,
-              nightOvertimeRate: state.settings.nightOvertimeRate
+              nightOvertimeRate: state.settings.nightOvertimeRate,
+              mealAllowanceDailyRate: state.settings.mealAllowanceDailyRate,
+              mealCycleDays: state.settings.mealCycleDays,
+              mealCycleStartDate: state.settings.mealCycleStartDate,
+              sixthDayMealIncentive: state.settings.sixthDayMealIncentive
             }
           }).then(() => showToast('Pengaturan disimpan & disinkronkan ke Google Sheets.'));
         } else {
-          showToast('Pengaturan aturan & tarif diperbarui.');
+          showToast('Pengaturan aturan, tarif & uang makan diperbarui.');
         }
       });
 
@@ -1466,7 +1996,20 @@
 
       document.getElementById('btn-export-csv').addEventListener('click', () => {
         const month = state.selectedMonth;
-        const headers = ['Pengemudi', 'Plat', 'Hari Kerja', 'Jam Reguler (<=21.00)', 'Lembur Malam (>21.00)', 'Target Bulanan', 'Lembur Bulanan (>Target)', 'Benefit Malam (Rp)', 'Benefit Bulanan (Rp)', 'Total Benefit (Rp)'];
+        const headers = [
+          'Pengemudi',
+          'Plat',
+          'Hari Kerja',
+          'Jam Reguler (<=21.00)',
+          'Lembur Malam (>21.00)',
+          'Target Bulanan',
+          'Lembur Bulanan (>Target)',
+          'Benefit Malam (Rp)',
+          'Benefit Bulanan (Rp)',
+          'Hari ke-6 On-Call (Kejadian)',
+          'Insentif Hari ke-6 (Rp)',
+          'Total Benefit Tgl 3 (Rp)'
+        ];
         const rows = state.drivers.map((d) => {
           const m = computeDriverMonthly(d.id, month);
           return [
@@ -1479,6 +2022,8 @@
             m.monthlyOtHours.toFixed(2),
             m.nightOtPay,
             m.monthlyOtPay,
+            m.sixthDayCount,
+            m.sixthDayIncentivePay,
             m.totalOtPay
           ].join(',');
         });
