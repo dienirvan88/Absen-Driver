@@ -413,7 +413,7 @@
                 <div>
                   <label for="set-meal-start-date" class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Mulai Siklus Uang Makan</label>
                   <input id="set-meal-start-date" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm tabular-nums" />
-                  <p class="text-[11px] text-slate-500 mt-1">Opsional: kosongkan untuk hitung mulai dari absen pertama.</p>
+                  <p class="text-[11px] text-slate-500 mt-1">Default mulai 07 Des 2026 (dapat diubah sewaktu-waktu sesuai realisasi di lapangan).</p>
                 </div>
                 <div>
                   <label for="set-sixth-day-incentive" class="block text-xs font-semibold text-slate-700 mb-1">Tarif Insentif Hari ke-6 (Rp/kejadian)</label>
@@ -489,7 +489,7 @@
         holidayOvertimeRate: 25000,
         mealAllowanceDailyRate: 30000,
         mealCycleDays: 5,
-        mealCycleStartDate: '',
+        mealCycleStartDate: '2026-12-07',
         sixthDayMealIncentive: 30000,
         customHolidays: '',
         gsheetsUrl: ''
@@ -697,10 +697,14 @@
           if (raw) {
             const parsed = JSON.parse(raw);
             if (parsed && Array.isArray(parsed.drivers) && Array.isArray(parsed.logs)) {
+              const mergedSettings = { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) };
+              if (!normalizeDateSetting(mergedSettings.mealCycleStartDate)) {
+                mergedSettings.mealCycleStartDate = DEFAULT_SETTINGS.mealCycleStartDate;
+              }
               return {
                 ...createSampleState(),
                 ...parsed,
-                settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) }
+                settings: mergedSettings
               };
             }
           }
@@ -1941,7 +1945,10 @@
                 }
               });
               if (Object.prototype.hasOwnProperty.call(data.settings, 'mealCycleStartDate')) {
-                state.settings.mealCycleStartDate = normalizeDateSetting(data.settings.mealCycleStartDate);
+                const syncedStartDate = normalizeDateSetting(data.settings.mealCycleStartDate);
+                if (syncedStartDate) {
+                  state.settings.mealCycleStartDate = syncedStartDate;
+                }
               }
               if (Object.prototype.hasOwnProperty.call(data.settings, 'customHolidays')) {
                 state.settings.customHolidays = String(data.settings.customHolidays || '').trim();
