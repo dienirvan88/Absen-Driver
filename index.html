@@ -205,6 +205,15 @@
                   <span id="active-shift-gps" class="font-semibold text-right">-</span>
                 </div>
               </div>
+              <div id="gps-status-bar" class="rounded-xl bg-white/10 border border-white/15 px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span id="gps-status-dot" class="w-2 h-2 rounded-full bg-slate-300 shrink-0"></span>
+                  <span id="gps-status-text" class="text-indigo-100 truncate">GPS: Siaga (otomatis saat absen)</span>
+                </div>
+                <button id="btn-refresh-gps" type="button" class="px-2 py-0.5 rounded-lg bg-white/15 hover:bg-white/25 text-white font-semibold text-[11px] transition shrink-0">
+                  Cek GPS
+                </button>
+              </div>
               <div class="grid grid-cols-2 gap-2.5">
                 <button id="btn-clock-in" type="button" class="py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition shadow-sm disabled:opacity-40 disabled:cursor-not-allowed">
                   Absen Masuk
@@ -1519,22 +1528,315 @@
         return `https://www.google.com/maps?q=${encodeURIComponent(v)}`;
       }
 
-      function getCurrentGPS() {
+      const GPS_CACHE_KEY = 'absendriver_last_gps_v1';
+      const GPS_CACHE_MAX_AGE_MS = 5 * 60 * 1000; // 5 menit
+      let lastKnownGps = null;
+      let isGpsWarmupRunning = false;
+
+      function loadCachedGps() {
+        try {
+          const raw = sessionStorage.getItem(GPS_CACHE_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.coords && parsed.ts && (Date.now() - parsed.ts) <= GPS_CACHE_MAX_AGE_MS) {
+            return parsed;
+          }
+        } catch (e) {}
+        return null;
+      }
+
+      lastKnownGps = loadCachedGps();
+
+      function updateGpsStatusUI(status, detailText) {
+        const dot = document.getElementById('gps-status-dot');
+        const text = document.getElementById('gps-status-text');
+        if (!dot || !text) return;
+        if (status === 'ready') {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
+        } else if (status === 'searching') {
+          dot.className = 'w-2 h-2 rounded-full bg-amber-300 animate-pulse shrink-0';
+        } else if (status === 'error') {
+          dot.className = 'w-2 h-2 rounded-full bg-rose-400 shrink-0';
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-slate-300 shrink-0';
+        }
+        text.textContent = detailText;
+      }
+
+      function saveLastKnownGps(coords, accuracy, source) {
+        const acc = typeof accuracy === 'number' && !isNaN(accuracy) ? Math.round(accuracy) : null;
+        lastKnownGps = { coords, accuracy: acc, source: source || 'gps', ts: Date.now() };
+        try {
+          sessionStorage.setItem(GPS_CACHE_KEY, JSON.stringify(lastKnownGps));
+        } catch (e) {}
+        const accLabel = acc !== null ? ` ±${acc} m` : '';
+        const srcLabel = source === 'network' ? 'via jaringan' : 'GPS';
+        updateGpsStatusUI('ready', `Lokasi siap (${srcLabel}${accLabel})`);
+      }
+
+      function getFreshCachedGps() {
+        if (!lastKnownGps) lastKnownGps = loadCachedGps();
+        if (lastKnownGps && lastKnownGps.coords && (Date.now() - lastKnownGps.ts) <= GPS_CACHE_MAX_AGE_MS) {
+          return lastKnownGps;
+        }
+        return null;
+      }
+
+      function requestPositionOnce(options) {
         return new Promise((resolve) => {
           if (!navigator.geolocation) {
-            resolve('');
+            resolve({ ok: false, code: 0, message: 'Geolocation tidak didukung browser.' });
             return;
           }
-          navigator.geolocation.getCurrentPosition(
-            (pos) => {
-              const lat = pos.coords.latitude.toFixed(6);
-              const lng = pos.coords.longitude.toFixed(6);
-              resolve(`${lat},${lng}`);
-            },
-            () => resolve(''),
-            { enableHighAccuracy: true, timeout: 7000, maximumAge: 30000 }
-          );
+          let settled = false;
+          const safetyMs = (options && options.timeout ? options.timeout : 10000) + 1500;
+          const timer = setTimeout(() => {
+            if (settled) return;
+            settled = true;
+            resolve({ ok: false, code: 3, message: 'Timeout pengambilan lokasi.' });
+          }, safetyMs);
+
+          try {
+            navigator.geolocation.getCurrentPosition(
+              (pos) => {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                const lat = pos.coords.latitude.toFixed(6);
+                const lng = pos.coords.longitude.toFixed(6);
+                resolve({ ok: true, coords: `${lat},${lng}`, accuracy: pos.coords.accuracy });
+              },
+              (err) => {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                resolve({ ok: false, code: err ? err.code : 2, message: err ? err.message : 'Gagal mengambil lokasi.' });
+              },
+              options
+            );
+          } catch (e) {
+            if (!settled) {
+              settled = true;
+              clearTimeout(timer);
+              resolve({ ok: false, code: 2, message: e && e.message ? e.message : 'Error geolocation.' });
+            }
+          }
         });
+      }
+
+      function watchPositionBurst(timeoutMs = 6000) {
+        return new Promise((resolve) => {
+          if (!navigator.geolocation || typeof navigator.geolocation.watchPosition !== 'function') {
+            resolve({ ok: false, code: 0, message: 'watchPosition tidak tersedia.' });
+            return;
+          }
+          let settled = false;
+          let watchId = null;
+          const cleanup = () => {
+            if (watchId !== null) {
+              try { navigator.geolocation.clearWatch(watchId); } catch (e) {}
+              watchId = null;
+            }
+          };
+          const timer = setTimeout(() => {
+            if (settled) return;
+            settled = true;
+            cleanup();
+            resolve({ ok: false, code: 3, message: 'Timeout watchPosition.' });
+          }, timeoutMs);
+
+          try {
+            watchId = navigator.geolocation.watchPosition(
+              (pos) => {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                cleanup();
+                const lat = pos.coords.latitude.toFixed(6);
+                const lng = pos.coords.longitude.toFixed(6);
+                resolve({ ok: true, coords: `${lat},${lng}`, accuracy: pos.coords.accuracy });
+              },
+              (err) => {
+                if (err && err.code === 1 && !settled) {
+                  settled = true;
+                  clearTimeout(timer);
+                  cleanup();
+                  resolve({ ok: false, code: 1, message: err.message || 'Izin lokasi ditolak.' });
+                }
+              },
+              { enableHighAccuracy: false, timeout: timeoutMs, maximumAge: 180000 }
+            );
+          } catch (e) {
+            if (!settled) {
+              settled = true;
+              clearTimeout(timer);
+              cleanup();
+              resolve({ ok: false, code: 2, message: e && e.message ? e.message : 'Error watchPosition.' });
+            }
+          }
+        });
+      }
+
+      async function acquireGPSWithFallback(onStatus) {
+        if (!navigator.geolocation) {
+          updateGpsStatusUI('error', 'Browser tidak mendukung GPS');
+          return { coords: '', source: 'none', errorCode: 0, errorMessage: 'Perangkat/browser ini tidak mendukung fitur GPS.' };
+        }
+
+        // Tahap 1: GPS akurasi tinggi (satelit) — timeout 10 detik
+        updateGpsStatusUI('searching', 'Mengambil sinyal GPS...');
+        if (onStatus) onStatus('Mengambil GPS...');
+        const high = await requestPositionOnce({ enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 });
+        if (high.ok) {
+          saveLastKnownGps(high.coords, high.accuracy, 'gps');
+          return { coords: high.coords, accuracy: high.accuracy, source: 'gps', errorCode: 0 };
+        }
+        // Jika izin lokasi ditolak (code 1), hentikan langsung agar tidak membuang waktu
+        if (high.code === 1) {
+          updateGpsStatusUI('error', 'GPS: Izin lokasi ditolak browser');
+          return { coords: '', source: 'none', errorCode: 1, errorMessage: high.message };
+        }
+
+        // Tahap 2: Fallback lokasi via jaringan Wi-Fi / BTS (jauh lebih cepat di dalam ruangan)
+        updateGpsStatusUI('searching', 'Mencari lokasi via jaringan...');
+        if (onStatus) onStatus('Mencari via jaringan...');
+        const low = await requestPositionOnce({ enableHighAccuracy: false, timeout: 10000, maximumAge: 120000 });
+        if (low.ok) {
+          saveLastKnownGps(low.coords, low.accuracy, 'network');
+          return { coords: low.coords, accuracy: low.accuracy, source: 'network', errorCode: 0 };
+        }
+        if (low.code === 1) {
+          updateGpsStatusUI('error', 'GPS: Izin lokasi ditolak browser');
+          return { coords: '', source: 'none', errorCode: 1, errorMessage: low.message };
+        }
+
+        // Tahap 3: Burst watchPosition 6 detik (membangunkan sensor lokasi HP yang sempat tidur)
+        updateGpsStatusUI('searching', 'Mencoba kunci sinyal ulang...');
+        if (onStatus) onStatus('Mencoba ulang GPS...');
+        const burst = await watchPositionBurst(6000);
+        if (burst.ok) {
+          saveLastKnownGps(burst.coords, burst.accuracy, 'network');
+          return { coords: burst.coords, accuracy: burst.accuracy, source: 'network', errorCode: 0 };
+        }
+
+        // Tahap 4: Fallback ke cache lokasi terbaru (<= 5 menit dari warm-up sebelumnya)
+        const cached = getFreshCachedGps();
+        if (cached) {
+          const ageSec = Math.max(1, Math.round((Date.now() - cached.ts) / 1000));
+          updateGpsStatusUI('ready', `Lokasi siap (cache ${ageSec} dtk lalu)`);
+          return { coords: cached.coords, accuracy: cached.accuracy, source: 'cache', errorCode: 0 };
+        }
+
+        const errCode = burst.code || low.code || high.code || 3;
+        updateGpsStatusUI('error', errCode === 1 ? 'GPS: Izin lokasi ditolak' : 'GPS: Sinyal belum tertangkap');
+        return { coords: '', source: 'none', errorCode: errCode, errorMessage: low.message || high.message || 'Gagal menangkap sinyal lokasi.' };
+      }
+
+      async function warmupGPS(force = false) {
+        if (isGpsWarmupRunning || !navigator.geolocation) return;
+        if (!force) {
+          // Hanya auto-warmup jika izin lokasi sudah granted agar tidak memunculkan popup izin tak terduga
+          if (!navigator.permissions || typeof navigator.permissions.query !== 'function') return;
+          try {
+            const perm = await navigator.permissions.query({ name: 'geolocation' });
+            if (perm.state === 'denied') {
+              updateGpsStatusUI('error', 'GPS: Izin lokasi ditolak browser');
+              return;
+            }
+            if (perm.state !== 'granted') {
+              updateGpsStatusUI('idle', 'GPS: Siaga (izinkan saat absen)');
+              return;
+            }
+          } catch (e) {
+            return;
+          }
+        }
+        isGpsWarmupRunning = true;
+        try {
+          const res = await acquireGPSWithFallback(null);
+          if (force) {
+            if (res.coords) {
+              showToast('Lokasi GPS berhasil diperbarui & siap digunakan.');
+            } else {
+              showToast(res.errorCode === 1 ? 'Izin lokasi ditolak oleh browser.' : 'Sinyal GPS belum tertangkap. Pastikan GPS HP aktif.', 'error');
+            }
+          }
+        } finally {
+          isGpsWarmupRunning = false;
+        }
+      }
+
+      function getGpsFailureMessage(errorCode) {
+        if (errorCode === 1) {
+          return 'Izin lokasi (Location) diblokir oleh browser. Aktifkan izin Lokasi untuk situs ini di pengaturan browser HP, lalu tekan "Coba Ambil GPS Lagi".';
+        }
+        if (errorCode === 2) {
+          return 'Sensor lokasi HP tidak tersedia atau GPS sedang mati (OFF). Pastikan fitur Lokasi/GPS di HP sudah aktif, lalu tekan "Coba Ambil GPS Lagi".';
+        }
+        if (errorCode === 3) {
+          return 'Sinyal GPS belum tertangkap hingga batas waktu habis (sering terjadi di basement/dalam ruangan). Coba geser ke area lebih terbuka atau pastikan GPS & internet aktif, lalu tekan "Coba Ambil GPS Lagi".';
+        }
+        return 'Perangkat/browser tidak dapat mengambil koordinat GPS saat ini.';
+      }
+
+      function promptGpsRetryModal(actionLabel, errorCode) {
+        return new Promise((resolve) => {
+          const backdrop = document.getElementById('modal-backdrop');
+          const titleEl = document.getElementById('modal-title');
+          const bodyEl = document.getElementById('modal-body');
+          const extraEl = document.getElementById('modal-extra');
+          const btnCancel = document.getElementById('modal-cancel');
+          const btnConfirm = document.getElementById('modal-confirm');
+
+          titleEl.textContent = `Lokasi GPS Belum Tertangkap (${actionLabel})`;
+          bodyEl.textContent = getGpsFailureMessage(errorCode);
+          extraEl.innerHTML = `
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+              <span class="text-[11px] text-slate-500">Darurat sinyal mati total?</span>
+              <button id="modal-save-without-gps" type="button" class="text-xs font-semibold text-amber-700 hover:text-amber-900 underline">
+                Tetap Simpan Tanpa GPS
+              </button>
+            </div>
+          `;
+          btnConfirm.textContent = 'Coba Ambil GPS Lagi';
+          btnConfirm.className = 'px-4 py-2 rounded-lg text-sm font-semibold text-white transition bg-emerald-600 hover:bg-emerald-700';
+
+          backdrop.classList.remove('hidden');
+
+          const finish = (choice) => {
+            backdrop.classList.add('hidden');
+            extraEl.innerHTML = '';
+            resolve(choice);
+          };
+
+          btnConfirm.onclick = () => finish('retry');
+          btnCancel.onclick = () => finish('cancel');
+          const skipBtn = document.getElementById('modal-save-without-gps');
+          if (skipBtn) skipBtn.onclick = () => finish('skip');
+        });
+      }
+
+      async function resolveGPSForAttendance(actionLabel, btnEl, defaultBtnText) {
+        while (true) {
+          btnEl.disabled = true;
+          const res = await acquireGPSWithFallback((statusText) => {
+            btnEl.textContent = statusText;
+          });
+          btnEl.textContent = defaultBtnText;
+
+          if (res.coords) {
+            return { cancelled: false, coords: res.coords, source: res.source };
+          }
+
+          const choice = await promptGpsRetryModal(actionLabel, res.errorCode);
+          if (choice === 'retry') {
+            continue;
+          }
+          if (choice === 'skip') {
+            return { cancelled: false, coords: '', source: 'none' };
+          }
+          return { cancelled: true, coords: '', source: 'none' };
+        }
       }
 
       function renderLogsTable() {
@@ -2060,14 +2362,38 @@
 
       document.getElementById('quick-driver').addEventListener('change', renderQuickShiftUI);
 
+      const btnRefreshGps = document.getElementById('btn-refresh-gps');
+      if (btnRefreshGps) {
+        btnRefreshGps.addEventListener('click', async () => {
+          btnRefreshGps.disabled = true;
+          btnRefreshGps.textContent = 'Mencari...';
+          await warmupGPS(true);
+          btnRefreshGps.textContent = 'Cek GPS';
+          btnRefreshGps.disabled = false;
+        });
+      }
+
+      const quickNoteFocusEl = document.getElementById('quick-note');
+      if (quickNoteFocusEl) {
+        quickNoteFocusEl.addEventListener('focus', () => {
+          const cached = getFreshCachedGps();
+          if (!cached || (Date.now() - cached.ts) > 60000) {
+            warmupGPS(false);
+          }
+        });
+      }
+
       document.getElementById('btn-clock-in').addEventListener('click', async () => {
         const btn = document.getElementById('btn-clock-in');
         const drvId = document.getElementById('quick-driver').value;
         if (!drvId) return;
-        btn.disabled = true;
-        btn.textContent = 'Mengambil GPS...';
-        const gpsIn = await getCurrentGPS();
-        btn.textContent = 'Absen Masuk';
+
+        const gpsResult = await resolveGPSForAttendance('Absen Masuk', btn, 'Absen Masuk');
+        if (gpsResult.cancelled) {
+          renderQuickShiftUI();
+          return;
+        }
+        const gpsIn = gpsResult.coords;
 
         const hhmm = getWIBParts().hhmm;
         const quickNoteEl = document.getElementById('quick-note');
@@ -2119,10 +2445,13 @@
         const drvId = document.getElementById('quick-driver').value;
         const active = state.activeShifts[drvId];
         if (!active) return;
-        btn.disabled = true;
-        btn.textContent = 'Mengambil GPS...';
-        const gpsOut = await getCurrentGPS();
-        btn.textContent = 'Absen Pulang';
+
+        const gpsResult = await resolveGPSForAttendance('Absen Pulang', btn, 'Absen Pulang');
+        if (gpsResult.cancelled) {
+          renderQuickShiftUI();
+          return;
+        }
+        const gpsOut = gpsResult.coords;
 
         const hhmm = getWIBParts().hhmm;
         const quickNoteEl = document.getElementById('quick-note');
@@ -2432,6 +2761,19 @@
       tickClock();
       setInterval(tickClock, 1000);
       renderAll();
+      const initialCachedGps = getFreshCachedGps();
+      if (initialCachedGps) {
+        saveLastKnownGps(initialCachedGps.coords, initialCachedGps.accuracy, initialCachedGps.source);
+      }
+      warmupGPS(false);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          const cached = getFreshCachedGps();
+          if (!cached || (Date.now() - cached.ts) > 60000) {
+            warmupGPS(false);
+          }
+        }
+      });
       if (state.settings.gsheetsUrl) {
         pullFromSheets(true);
       }
